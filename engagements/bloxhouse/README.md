@@ -1,108 +1,63 @@
-# 🎮 Bloxhouse
-
-## Overview
-
-Performed a white-box application security assessment against **bloxhouse.id**, with a primary focus on the **api.bloxhouse.id** payment and invoice processing functionality.
-
-The engagement evaluated server-side pricing validation, payment workflow integrity, invoice generation logic, and the enforcement of trust boundaries between client-controlled input and backend financial processing.
-
----
+# Bloxhouse.id - Roblox Top-up Platform
 
 ## Assessment Information
 
-| Category | Value |
-|----------|-------|
-| Assessment Type | White-box |
-| Target | bloxhouse.id / api.bloxhouse.id |
-| Assessment Period | March 2026 |
-| Primary Focus | Transaction Security |
-
----
+| Field | Value |
+|---|---|
+| Assessment period | March 2026 |
+| Assessment type | White-box penetration testing |
+| Target | bloxhouse.id |
+| Assessor | Muhammad Khadafi |
+| Publication | Client-authorized sanitized portfolio |
 
 ## Scope
 
-- Public Web Application
-- Payment API
-- Invoice Generation
-- Payment Workflow
-- Pricing Validation
-- Business Logic
-- Transaction Integrity
-- Server-Side Validation
+- Web application and APIs
+- Invoice generation
+- Payment and checkout workflows
+- Price and input validation
+- Transaction business logic
 
----
+## Testing Activities
 
-## Assessment Activities
-
-- Manual Web Application Security Testing
-- API Request Manipulation
-- Parameter Tampering
-- Business Logic Validation
-- Payment Bypass Testing
-- Payment Amount Manipulation Testing
-- Invoice Pricing Validation
-- Transaction Integrity Review
-
----
+- Independent manual assessment of payment and invoice workflows
+- API request interception and parameter manipulation
+- Controlled invoice pricing tests, including an IDR 1 value
+- Main payment-flow bypass and amount-manipulation tests
+- Technical reporting, developer consultation and follow-up retesting
 
 ## Findings Summary
 
-| Finding | Severity | Status |
-|---------|----------|--------|
-| Improper Price Validation in Invoice Generation API | Medium (CVSS 4.0: 6.9) | Remediated; retest verified |
-| Payment Bypass | Informational | Not Identified |
-| Direct Payment Amount Manipulation | Informational | Not Identified |
+| ID | Finding | Business risk | CVSS 4.0 | Retest status |
+|---|---|---|---|---|
+| F-01 | Improper Server-Side Price Validation in Invoice Generation | High | 6.9 (Medium) | Verified fixed |
 
----
+## Technical Findings
 
-**Remediation verification:** The server-side invoice pricing validation weakness was corrected and follow-up retesting verified that the originally identified manipulation was no longer accepted. This verification applies to the invoicing weakness and does not imply that a direct payment bypass was demonstrated.
+### F-01 - Improper Server-Side Price Validation in Invoice Generation
 
----
+**Observed evidence**
 
-## Security Controls Successfully Validated
+- Client-controlled invoice pricing was accepted without recalculation against trusted item prices.
+- A controlled IDR 1 pricing test demonstrated manipulated invoice-value acceptance.
 
-The following controls were evaluated and no exploitable bypass was identified during the assessment:
+**Impact**
 
-- Primary Payment Workflow Validation
-- Direct Payment Amount Validation
-- Backend Revalidation of Manipulated Payment Values
-- Minimum Invoice Pricing Threshold
+- Incorrect invoice pricing and transaction-record integrity risk.
+- A completed payment bypass was not demonstrated.
 
----
+**Remediation**
 
-## Technologies & Methodologies
+- Recalculate invoice totals from trusted server-side product prices and reject inconsistent client values.
 
-- Burp Suite Community Edition
-- Manual Security Testing
-- HTTP Request Manipulation
-- Business Logic Testing
-- OWASP Web Security Testing Guide
-- CWE-840: Business Logic Errors
-- CWE-20: Improper Input Validation
+**Retest**
 
----
+- Manipulated invoice pricing rejected after remediation.
 
-## Deliverables
+**CVSS 4.0 vector:** CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N
 
-- Executive Summary
-- Technical Finding Documentation
-- Risk and Impact Analysis
-- Proof of Concept
-- Remediation Recommendations
-- Validation of Existing Security Controls
+## Controls Tested
 
----
-
-## Key Takeaways
-
-This engagement demonstrated practical experience in assessing payment and invoice processing systems, validating backend financial controls, and identifying weaknesses in server-side pricing enforcement.
-
-Although no direct payment bypass was achieved, the assessment identified a trust-boundary weakness where client-supplied invoice pricing values were processed without sufficient recalculation against authoritative backend pricing data.
-
----
-
-## Disclosure
-
-Only high-level engagement information is presented in this repository.
-
-Sensitive implementation details, request payloads, internal endpoint information, and client-specific evidence have been removed or generalized prior to publication.
+- Direct payment bypass: not demonstrated
+- Direct payment amount manipulation: not demonstrated
+- XSS, SQL injection and HTML injection scenarios: no finding in tested cases
