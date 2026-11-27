@@ -1,105 +1,87 @@
-# 🛒 Store Bloxhouse
-
-## Overview
-
-Performed a white-box application security assessment against **store.bloxhouse.id**, focusing on invoice generation, payment workflows, API exposure, authorization controls, and business logic implementation.
-
-The engagement assessed risks to customer data confidentiality and transaction processing availability. The authorized sanitized assessment report documents two confirmed findings: sensitive data exposure through predictable invoice references and disruption of invoice generation following unrestricted request replay.
-
----
+# Bloxhouse Store - Digital Top-up Platform
 
 ## Assessment Information
 
-| Category | Value |
-|----------|-------|
-| Assessment Type | White-box |
+| Field | Value |
+|---|---|
+| Assessment period | June 2026 |
+| Assessment type | White-box penetration testing |
 | Target | store.bloxhouse.id |
-| Assessment Period | June 2026 |
-| Primary Focus | Application Security |
-
----
+| Assessor | Muhammad Khadafi |
+| Publication | Client-authorized sanitized portfolio |
 
 ## Scope
 
-- Invoice Generation
-- Invoice Verification
-- Payment Processing
-- API Security
-- Authorization Controls
-- Business Logic
-- Input Validation
-- Abuse Prevention
+- Web application and APIs
+- Public invoice verification
+- Invoice generation and payment workflows
+- Sensitive customer information
+- Authorization and business logic
+- Replay protection and service availability
 
----
+## Testing Activities
 
-## Assessment Activities
-
-- Manual Web Application Security Testing
-- API Security Assessment
-- Authorization Testing
-- Parameter Manipulation
-- Business Logic Validation
-- Replay Testing
-- Input Validation Review
-- Attack Surface Analysis
-
----
+- Independent manual web and API penetration testing
+- Invoice-reference manipulation and access-control validation
+- Invoice-generation request replay testing
+- Data-exposure and service-availability impact validation
+- Technical reporting, developer consultation and PII-remediation retesting
 
 ## Findings Summary
 
-| Finding | Severity |
-|---------|----------|
-| Sensitive Information Exposure Through Predictable Invoice References | High (business risk); CVSS 4.0: 8.7 High | Customer PII exposure mitigated; verified by retest |
-| Resource Exhaustion Through Unrestricted Invoice Request Replay | Critical (business risk); CVSS 4.0: 8.7 High | Remediation status not yet documented |
+| ID | Finding | Business risk | CVSS 4.0 | Retest status |
+|---|---|---|---|---|
+| F-01 | Resource Exhaustion Through Invoice Request Replay | Critical | 8.7 (High) | Retest not confirmed |
+| F-02 | Sensitive Information Exposure Through Predictable Invoice References | High | 8.7 (High) | PII mitigation verified |
 
----
+## Technical Findings
 
-**Assessment evidence:** The public sanitized report documents the two findings above. Following remediation, the customer PII fields were removed from the invoice API response and masked in the user interface, as verified by follow-up testing. This does **not** establish that invoice reference enumeration was fully prevented. The replay issue's remediation status is not stated here.
+### F-01 - Resource Exhaustion Through Invoice Request Replay
 
-**Scope of this summary:** An earlier repository version also listed a public API documentation exposure observation. It is not included in the two verified findings above because it is not documented in the available sanitized assessment report; it should be assessed separately before being presented as a confirmed finding.
+**Observed evidence**
 
----
+- Repeated invoice-generation requests were accepted and forwarded to the payment gateway.
+- Gateway protection was triggered; invoice generation was then unavailable in the tested workflow.
 
-## Security Controls Successfully Validated
+**Impact**
 
-The following controls were evaluated and no exploitable issues were identified during the assessment:
+- Disruption of invoice-generation availability and creation of repeated invoice records.
 
-- Payment Bypass Protection
-- Payment Amount Validation
-- SQL Injection Protection
-- Cross-Site Scripting (XSS) Protection
-- Input Validation Controls
+**Remediation**
 
----
+- Apply rate limiting, transaction-state checks and idempotency or replay protection to invoice generation.
 
-## Technologies
+**Retest**
 
-- Burp Suite
-- Manual Security Testing
-- HTTP Request Manipulation
-- OWASP WSTG
-- OWASP API Security Top 10
+- No verified remediation result available.
 
----
+**CVSS 4.0 vector:** CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:L/VA:H/SC:N/SI:N/SA:N
 
-## Deliverables
+### F-02 - Sensitive Information Exposure Through Predictable Invoice References
 
-- Executive Summary
-- Technical Findings
-- Risk Assessment
-- Proof of Concept (PoC)
-- Remediation Recommendations
+**Observed evidence**
 
----
+- Predictable invoice references could retrieve records belonging to other customers.
+- The public API returned customer names, email addresses, phone numbers and transaction amounts.
 
-## Key Takeaways
+**Impact**
 
-This engagement demonstrated practical experience in assessing confidentiality risks in public invoice lookup workflows, validating replay-related availability impact, and providing targeted remediation guidance and follow-up verification for customer-data exposure.
+- Unauthorized disclosure of customer PII and transaction information.
 
----
+**Remediation**
 
-## Disclosure
+- Remove unnecessary PII from public API responses and mask sensitive fields in the user interface.
+- Reduce the risk of invoice enumeration with unpredictable references or appropriate verification controls.
 
-The original assessment report contains confidential implementation details.
+**Retest**
 
-Only high-level engagement information is presented in this repository. Sensitive information, customer data, proof-of-concept details, and internal implementation specifics have been removed.
+- Customer PII removed from API responses; sensitive information masked in the UI.
+- Enumeration prevention was not verified as fully remediated.
+
+**CVSS 4.0 vector:** CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+
+## Controls Tested
+
+- Direct payment bypass: not demonstrated
+- Direct payment amount manipulation: not demonstrated
+- XSS, SQL injection and HTML injection scenarios: no finding in tested cases
