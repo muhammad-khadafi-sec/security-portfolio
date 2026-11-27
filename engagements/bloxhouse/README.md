@@ -49,9 +49,13 @@ The engagement evaluated server-side pricing validation, payment workflow integr
 
 | Finding | Severity | Status |
 |---------|----------|--------|
-| Improper Price Validation in Invoice Generation API | Medium | Identified |
+| Improper Price Validation in Invoice Generation API | Medium (CVSS 4.0: 6.9) | Remediated; retest verified |
 | Payment Bypass | Informational | Not Identified |
 | Direct Payment Amount Manipulation | Informational | Not Identified |
+
+---
+
+**Remediation verification:** The server-side invoice pricing validation weakness was corrected and follow-up retesting verified that the originally identified manipulation was no longer accepted. This verification applies to the invoicing weakness and does not imply that a direct payment bypass was demonstrated.
 
 ---
 
