@@ -4,7 +4,7 @@
 
 Performed a white-box application security assessment against **store.bloxhouse.id**, focusing on invoice generation, payment workflows, API exposure, authorization controls, and business logic implementation.
 
-The engagement aimed to identify vulnerabilities that could impact customer data confidentiality, transaction integrity, and the overall security posture of the application.
+The engagement assessed risks to customer data confidentiality and transaction processing availability. The authorized sanitized assessment report documents two confirmed findings: sensitive data exposure through predictable invoice references and disruption of invoice generation following unrestricted request replay.
 
 ---
 
@@ -49,9 +49,14 @@ The engagement aimed to identify vulnerabilities that could impact customer data
 
 | Finding | Severity |
 |---------|----------|
-| Insecure Direct Object Reference (IDOR) | High |
-| Public API Documentation Exposure | Medium |
-| Missing Replay Protection | Medium |
+| Sensitive Information Exposure Through Predictable Invoice References | High (business risk); CVSS 4.0: 8.7 High | Customer PII exposure mitigated; verified by retest |
+| Resource Exhaustion Through Unrestricted Invoice Request Replay | Critical (business risk); CVSS 4.0: 8.7 High | Remediation status not yet documented |
+
+---
+
+**Assessment evidence:** The public sanitized report documents the two findings above. Following remediation, the customer PII fields were removed from the invoice API response and masked in the user interface, as verified by follow-up testing. This does **not** establish that invoice reference enumeration was fully prevented. The replay issue's remediation status is not stated here.
+
+**Scope of this summary:** An earlier repository version also listed a public API documentation exposure observation. It is not included in the two verified findings above because it is not documented in the available sanitized assessment report; it should be assessed separately before being presented as a confirmed finding.
 
 ---
 
@@ -89,7 +94,7 @@ The following controls were evaluated and no exploitable issues were identified 
 
 ## Key Takeaways
 
-This engagement demonstrated practical experience in identifying authorization weaknesses, assessing API security, validating business logic implementations, and producing remediation-oriented security reports for transaction-based web applications.
+This engagement demonstrated practical experience in assessing confidentiality risks in public invoice lookup workflows, validating replay-related availability impact, and providing targeted remediation guidance and follow-up verification for customer-data exposure.
 
 ---
 
