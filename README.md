@@ -75,6 +75,21 @@ and centralized security monitoring.
 Selected authorized security assessment case studies covering
 web application and API security.
 
+### Automated Parking Management Platform — October 2026
+
+Authorized grey-box web, API, and WebSocket security assessment. Independently documented four findings across administrative authorization, sensitive report access, tariff validation, and login throttling; verified remediation through client retesting.
+
+**Assessment Areas**
+
+- Web and WebSocket API authorization
+- Sensitive-data exposure
+- Business logic and tariff validation
+- Authentication controls and remediation verification
+
+[View Case Study](./engagements/automated-parking/)
+
+---
+
 ### Bloxhouse Store — June 2026
 
 White-box security assessment of a digital top-up platform.
