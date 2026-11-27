@@ -75,7 +75,7 @@ and centralized security monitoring.
 Selected authorized security assessment case studies covering
 web application and API security.
 
-### Bloxhouse Store
+### Bloxhouse Store — June 2026
 
 White-box security assessment of a digital top-up platform.
 
@@ -88,11 +88,11 @@ White-box security assessment of a digital top-up platform.
 - Input validation
 - Replay protection
 
-[View Case Study](./engagements/bloxhouse/)
+[View Case Study](./engagements/store-bloxhouse/)
 
 ---
 
-### Bloxhouse
+### Bloxhouse.id — March 2026
 
 Security assessment of a Roblox top-up platform.
 
@@ -104,7 +104,7 @@ Security assessment of a Roblox top-up platform.
 - Parameter tampering
 - Transaction integrity
 
-[View Case Study](./engagements/store-bloxhouse/)
+[View Case Study](./engagements/bloxhouse/)
 
 ---
 
