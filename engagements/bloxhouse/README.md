@@ -10,6 +10,10 @@
 | Assessor | Muhammad Khadafi |
 | Publication | Client-authorized sanitized portfolio |
 
+## Assessment Report
+
+[View sanitized assessment report (PDF)](./Bloxhouse_Roblox_Security_Assessment.pdf)
+
 ## Scope
 
 - Web application and APIs
