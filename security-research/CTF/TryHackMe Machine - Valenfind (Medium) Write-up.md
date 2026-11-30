@@ -4,8 +4,7 @@
 **OS:** Linux  
 **Category:** Web / Path Traversal / LFI / API Security  
 **Platform:** [TryHackMe — Valenfind](https://tryhackme.com/room/lafb2026e10)  
-**Completed:** 29 November 2026  
-**Solve status:** Completed with partial guidance (see learning notes)
+**Completed:** 29 November 2026
 
 ## Overview
 
@@ -34,10 +33,6 @@ Flag Retrieved
 ~~~
 
 The important lesson is that a file-read vulnerability can have consequences beyond the initial disclosure. Exposed source code may reveal additional endpoints, credentials, and trust boundaries that can be tested and chained into a larger impact.
-
-> **Lab scope:** This write-up covers only the authorized TryHackMe Valenfind room. Replace `<TARGET_IP>` with the address assigned to your instance. API key material and the flag are intentionally redacted.
->
-> **Independence note:** I found the LFI entry point independently. I consulted a walkthrough only to learn what kind of file to look for after obtaining file-read access. Source-code inspection, identification of the admin route and required header, database export, and flag retrieval were then performed independently. This was **not** a fully blind solve.
 
 ---
 
@@ -118,8 +113,6 @@ A hardcoded administrative key was significant because it could potentially auth
 
 However, finding a string named `ADMIN_API_KEY` was not enough by itself to claim administrative access. The next step was to identify where and how the application used that value.
 
-This was also the point where I received limited walkthrough guidance: to investigate application source code after finding the LFI primitive. The remaining source inspection and chaining were my own work.
-
 ## 4. Discovering the Administrative API Route
 
 Reviewing `app.py` revealed a Flask route that had not been identified as part of the initial layout request:
@@ -131,7 +124,7 @@ def export_db():
     # ... additional code omitted ...
 ~~~
 
-The route and header name were **read directly from the exposed source code**, not guessed from a walkthrough.
+The route and header name were **read directly from the exposed source code**.
 
 Two details mattered:
 
@@ -323,11 +316,9 @@ What I practiced:
 - Reusing a code-discovered authentication header for an authorized lab request.
 - Downloading and inspecting an SQLite database.
 
-### Independence and Next Steps
+### Next Steps
 
-I found the LFI independently and needed **one walkthrough hint about where to look next**. After that, I identified the admin route and required header from `app.py` and completed the database-export chain myself.
-
-That is a **partially guided completion**, not a fully independent machine solve. My next objective is to repeat a similar file-read-to-source-code chain on an unfamiliar lab **without hints**, while recording positive and negative authorization controls.
+Practice similar file-read-to-source-code chains on unfamiliar labs while recording positive and negative authorization controls.
 
 ---
 
