@@ -1,4 +1,4 @@
-# Hack The Box | Machine — Cap
+# Hack The Box | Cap
 
 **Difficulty:** Easy  
 **OS:** Linux  
