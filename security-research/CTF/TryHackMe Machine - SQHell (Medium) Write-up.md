@@ -1,10 +1,7 @@
 # TryHackMe | SQHell
 
 **Difficulty:** Medium  
-**Category:** Web / SQL Injection / Authentication Bypass / Blind SQL Injection / UNION-Based SQL Injection  
-**Platform:** [TryHackMe — SQHell](https://tryhackme.com/room/sqhell)  
-**Completed:** 2 December 2026  
-**Completion:** 5/5 flags
+**Category:** Web / SQL Injection / Authentication Bypass / Blind SQL Injection / UNION-Based SQL Injection
 
 ## Overview
 
@@ -12,25 +9,9 @@ SQHell is a TryHackMe web challenge that demonstrates how SQL injection can affe
 
 The assessment began with application exploration and authentication testing. Subsequent objectives required distinguishing between visible query results, Boolean indicators, and response timing. The final objective involved a UNION-based injection whose result appeared to influence a subsequent database operation.
 
-The main assessment path was:
+Five independent SQL injection objectives were completed (5/5 flags).
 
-~~~text
-Web Application Exploration
-        ↓
-Input Surface Identification
-        ↓
-Authentication Bypass
-        ↓
-Boolean-Based Response Analysis
-        ↓
-Inverted Boolean Response Analysis
-        ↓
-HTTP Header and Timing Analysis
-        ↓
-UNION-Based Result Analysis
-        ↓
-Five Flags Retrieved
-~~~
+> **Lab scope:** TryHackMe SQHell challenge environment only. Flags and sensitive values are omitted or redacted where applicable.
 
 ---
 
@@ -60,12 +41,12 @@ The application allowed authentication to proceed without valid credentials, and
 
 **SQL injection affecting authentication logic.**
 
-The observed result established an authentication bypass. The precise server-side authentication query was not inspected, so its internal construction is not presented as a verified fact.
+Authentication bypass was confirmed; the underlying query implementation was not verified.
 
-~~~text
+```text
 Authentication bypass confirmed
 Flag 1: THM{<REDACTED>}
-~~~
+```
 
 ## 3. Boolean-Based Blind SQL Injection — Flag 5
 
@@ -82,7 +63,7 @@ The difference established a Boolean response indicator. Unlike an in-band injec
 
 Initial enumeration established that the database name was eight characters long.
 
-However, the challenge had already provided the relevant table and column names. Determining the database-name length was therefore unnecessary for this particular objective.
+The challenge already provided the relevant table and column names, so further database-name enumeration was not required.
 
 ### Target Data Length and Extraction
 
@@ -90,23 +71,17 @@ Further testing established that the target flag was 43 characters long. I used 
 
 The fifth flag was successfully retrieved.
 
-~~~text
+```text
 Flag 5: THM{<REDACTED>}
-~~~
-
-### Important distinction
-
-**Database enumeration is not an objective by itself.**
-
-The amount of enumeration required depends on the information already available and the intended assessment outcome. Unnecessary enumeration increases testing time without necessarily improving the result.
+```
 
 ## 4. Inverted Boolean Response Analysis — Flag 3
 
 The registration functionality exposed a username availability check through the following endpoint:
 
-~~~text
+```text
 /registration?username=
-~~~
+```
 
 Unlike the previous injection surface, the application returned an inverted Boolean indicator.
 
@@ -119,9 +94,9 @@ I adjusted my interpretation of the returned indicator and accounted for the exi
 
 The target information was then retrieved using character-by-character extraction with Burp Intruder.
 
-~~~text
+```text
 Flag 3: THM{<REDACTED>}
-~~~
+```
 
 ### Understanding Application-Level Logic
 
@@ -139,9 +114,9 @@ Subsequent testing demonstrated time-based blind SQL injection. Unlike the prece
 
 I used Burp Intruder to retrieve the target value character by character, completing the second objective.
 
-~~~text
+```text
 Flag 2: THM{<REDACTED>}
-~~~
+```
 
 ### Important distinction
 
@@ -149,17 +124,13 @@ HTTP headers are user-controllable inputs unless a trusted intermediary establis
 
 Response timing also requires careful interpretation: ordinary network latency and server load can affect measurements. A single slow response is not sufficient evidence of a timing-based vulnerability.
 
-### Evidence — Flags 2 and 3
-
-The assessment screenshots record the retrieved values for both blind SQL injection objectives. The actual flag values are omitted from public disclosure. The screenshots establish the recorded results rather than the complete request and response history.
-
 ## 6. Chained UNION-Based SQL Injection — Flag 4
 
 The final objective involved the user-detail functionality:
 
-~~~text
+```text
 /user?id=
-~~~
+```
 
 Initial testing focused on UNION-based behavior and how database-backed values were rendered by the application. The successful response showed query-like text in the User ID field while the target flag appeared in the user's Posts section.
 
@@ -171,11 +142,11 @@ Initial testing focused on UNION-based behavior and how database-backed values w
 
 This behavior was consistent with a chained SQL injection scenario, in which data returned by one operation may be consumed by a subsequent database query.
 
-The exact server-side query sequence was not inspected. The confirmed observation is the disclosure of the target flag in the Posts section, rather than a verified reconstruction of the application's source code.
+The flag disclosure was confirmed; the exact server-side query sequence remains unverified.
 
-~~~text
+```text
 Flag 4: THM{<REDACTED>}
-~~~
+```
 
 ### Important distinction
 
@@ -185,128 +156,57 @@ Data returned by a database query is not automatically safe for use in another q
 
 ### Authentication SQL Injection
 
-**Observed evidence:** Manipulation of the login input resulted in successful authentication bypass and retrieval of the first flag.
+**Observed evidence:** Manipulation of login input bypassed authentication and retrieved the first flag.
 
-**Impact:** Access to authentication-protected functionality without valid credentials.
+**Root cause:** Observed behavior indicates insufficient separation between authentication input and SQL logic; source implementation was not verified.
+
+**Impact:** Access to protected functionality without valid credentials.
+
+**Remediation:** Parameterize account lookups and enforce secure password verification; test positive and negative authentication cases.
 
 ### Boolean-Based Blind SQL Injection
 
-**Observed evidence:** True and false conditions affected post visibility and the username-checking indicator. The corresponding challenge values were retrieved.
+**Observed evidence:** True and false conditions changed post visibility and the registration indicator; both objectives were completed.
 
-**Impact:** Database-backed information can be inferred even when query results are not directly displayed.
+**Root cause:** Application responses exposed the result of attacker-influenced database evaluation.
+
+**Impact:** Inference of database-backed information without directly displayed query results.
+
+**Remediation:** Parameterize post and availability queries, validate input types, and apply least-privilege database permissions.
 
 ### Time-Based Blind SQL Injection
 
-**Observed evidence:** Testing of the IP analytics header produced a timing-based indicator, and the corresponding challenge value was retrieved.
+**Observed evidence:** Testing the IP analytics header exposed a timing indicator and the target flag was retrieved.
 
-**Impact:** Database-backed information can be inferred through application response timing.
+**Root cause:** Untrusted header input was able to influence database behavior; exact query construction was not verified.
+
+**Impact:** Inference of database-backed information through response timing.
+
+**Remediation:** Establish trusted proxy boundaries, validate IP formats, and parameterize logging and analytics database operations.
 
 ### Chained UNION-Based SQL Injection
 
-**Observed evidence:** The user-detail response displayed query-like text in the User ID field and the challenge value in the Posts section.
+**Observed evidence:** Query-like text appeared in the User ID field and the target flag appeared in the Posts section.
 
-**Impact:** Disclosure of database-backed information through application output. The observed behavior also indicates a possible unsafe reuse of data between database operations.
+**Root cause:** The behavior was consistent with unsafe reuse of query results in a subsequent database operation; the precise sequence was not verified.
 
-## 8. Root Cause and Trust Boundaries
+**Impact:** Disclosure of database-backed information through application output.
 
-The assessment demonstrated several distinct input boundaries that require consistent database-query protection.
+**Remediation:** Parameterize every database operation, including queries that consume previously stored or retrieved data, and test indirect injection scenarios.
 
-### Authentication Boundary
+## 8. Complete Assessment Path
 
-Login inputs must remain data and must not alter the logic of authentication queries.
-
-### Application-to-Database Boundary
-
-Post retrieval and username availability checks should use parameterized queries regardless of whether their responses contain full records or simple Boolean indicators.
-
-### HTTP Header Boundary
-
-Client-controlled header values must not be treated as trusted SQL fragments when processed by analytics or logging components.
-
-### Database Result Reuse Boundary
-
-Values retrieved from database operations must be handled as data when used by subsequent operations. A value's presence in the database does not establish its safety.
-
-The observed behavior is consistent with insufficient separation between SQL instructions and data. Exact implementation-level root causes would require source-code inspection.
-
-## 9. Defensive Recommendations
-
-### Secure Database Access
-
-- Use prepared statements and parameterized queries across all database operations.
-- Avoid building SQL statements through concatenation of user-controlled values.
-- Apply explicit type validation to numeric identifiers.
-- Limit database account permissions to the operations required by the application.
-
-### Protect Authentication and Availability Checks
-
-- Use parameterized account lookups and appropriate password verification.
-- Ensure authentication decisions cannot be influenced by unintended query conditions.
-- Test both positive and negative authentication scenarios.
-
-### Secure HTTP Header Processing
-
-- Treat client-supplied forwarding headers as untrusted data.
-- Establish trusted proxy boundaries and validate IP address formats where appropriate.
-- Parameterize database writes performed by logging and analytics services.
-
-### Protect Subsequent Database Operations
-
-- Parameterize queries that consume previously stored or retrieved data.
-- Include indirect and multi-stage SQL injection scenarios in security testing.
-- Verify remediation across all affected input surfaces rather than correcting only the first vulnerable endpoint.
-
-## 10. Complete Assessment Path
-
-~~~text
+```text
 Application exploration
-        ↓
-Login functionality → Authentication bypass → Flag 1
-        ↓
-Post functionality → Boolean response analysis → Flag 5
-        ↓
-Registration → Inverted Boolean response analysis → Flag 3
-        ↓
-IP analytics → HTTP header timing analysis → Flag 2
-        ↓
-User details → UNION-based result analysis → Flag 4
-        ↓
-5/5 flags retrieved
-~~~
+  ├─ Login → Authentication bypass → Flag 1
+  ├─ Post retrieval → Boolean-based blind SQLi → Flag 5
+  ├─ Registration → Inverted Boolean indicator → Flag 3
+  ├─ IP analytics → Time-based blind SQLi → Flag 2
+  └─ User details → UNION-based result analysis → Flag 4
 
-These were distinct challenge objectives rather than a single prerequisite-dependent exploitation chain.
+Result: 5/5 independent objectives completed
+```
 
-## 11. Key Takeaways
+## 9. Key Takeaways
 
-The most valuable lesson from SQHell was that SQL injection testing requires understanding application behavior, not simply recognizing SQL syntax.
-
-~~~text
-User-controlled input
-        ≠
-Confirmed SQL injection
-        ≠
-Completed assessment objective
-~~~
-
-Each stage requires separate validation.
-
-What I practiced:
-
-- Web application exploration and input-surface identification.
-- Authentication bypass analysis.
-- Boolean-based and time-based blind SQL injection.
-- Interpretation of inverted application indicators.
-- Database enumeration and character-by-character extraction.
-- HTTP header security analysis.
-- UNION-based response analysis and potential query chaining.
-- Objective-driven testing and validation of results.
-
-### Next Steps
-
-Future practice will focus on reducing unnecessary enumeration, improving the reliability of response-timing measurements, and developing reusable Python-based HTTP testing utilities for authorized lab environments.
-
----
-
-**Tools used:** Burp Suite Community Edition, Burp Intruder, Web Browser  
-**Scope:** TryHackMe challenge environment only  
-**Flag disclosure:** Redacted for public publication
+SQHell demonstrates that SQL injection validation depends on the application's observable response channel, including content visibility, inverted Boolean indicators, timing, and database-backed output. The five objectives illustrate why query parameterization must be applied consistently across authentication, data retrieval, analytics, and subsequent database operations.

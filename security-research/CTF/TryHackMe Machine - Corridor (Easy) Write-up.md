@@ -1,9 +1,7 @@
 # TryHackMe | Corridor
 
 **Difficulty:** Easy  
-**Category:** Web / Broken Access Control / IDOR / Identifier Analysis  
-**Platform:** [TryHackMe — Corridor](https://tryhackme.com/room/corridor)  
-**Completed:** 30 November 2026
+**Category:** Web / Broken Access Control / IDOR / Identifier Analysis
 
 ## Overview
 
@@ -13,7 +11,7 @@ The main objective was to analyze the identifiers used by the application and de
 
 The main attack path was:
 
-~~~text
+```text
 Web Application Exploration
         ↓
 Door Interaction
@@ -29,9 +27,11 @@ Candidate Identifier Generation
 Hidden Resource Discovery
         ↓
 Challenge Completed
-~~~
+```
 
 The main lesson was that hashing an object identifier does not replace proper authorization.
+
+> **Lab scope:** TryHackMe Corridor challenge environment only. Flags and sensitive values are omitted or redacted where applicable.
 
 ---
 
@@ -43,17 +43,15 @@ Each door redirected the browser to a different URL containing a unique identifi
 
 The general URL structure was:
 
-~~~text
+```text
 http://<TARGET_IP>/<IDENTIFIER>
-~~~
+```
 
 Instead of treating these identifiers as completely random values, I inspected their structure and looked for a recognizable pattern.
 
 ## 2. Identifier Analysis
 
-The identifiers resembled MD5 digests.
-
-MD5 produces a 128-bit digest, commonly represented as a 32-character hexadecimal string.
+The 32-character hexadecimal identifiers resembled MD5 digests.
 
 This observation led to the hypothesis that the application generated its door identifiers by hashing numeric values.
 
@@ -74,45 +72,33 @@ The first candidate did not return a valid resource. Rather than abandoning the 
 
 The MD5 digest generated from `0` successfully opened a previously undiscovered resource and allowed me to complete the challenge.
 
-### Important distinction
+The successful candidate supported the hypothesis that identifiers were derived from predictable numeric values. The technique was candidate hashing, not MD5 decryption.
 
-This process did not involve decrypting MD5.
+## 4. Vulnerabilities and Weaknesses
 
-Instead, I generated hashes from known candidate inputs and tested whether the resulting identifiers corresponded to valid application resources.
+### Predictable Object Identifiers
 
-The successful response supported the hypothesis that at least some resource identifiers were derived from predictable numeric values.
+**Observed evidence:** A locally generated MD5 digest corresponding to a numeric input referenced a hidden resource.
 
-## 4. Vulnerability Analysis
+**Root cause:** Resource identifiers were derived from a reproducible input space.
 
-### Predictable Object Identifier
+**Impact:** Discovery of resources not exposed through the normal interface.
 
-The application used identifiers that could be reproduced from predictable input.
+**Remediation:** Use unpredictable opaque identifiers where appropriate as defense in depth.
 
-**Observed evidence:** A locally generated MD5 digest corresponding to a numeric value successfully referenced a hidden application resource.
+### Broken Access Control — Resource Exposure
 
-**Impact:** Discovery and access to a resource that was not exposed through the normal application interface.
+**Observed evidence:** A generated identifier returned the hidden challenge resource.
 
-### Broken Access Control
+**Root cause:** Resource obscurity was insufficient to prevent direct access to the hidden content.
 
-Predictable identifiers become a security concern when the application fails to enforce the intended access restrictions on the corresponding resources.
+**Impact:** Access to a hidden resource; cross-account authorization was not demonstrated.
 
-Replacing MD5 with SHA-256 would not resolve an underlying authorization problem.
+**Remediation:** Enforce object-level authorization for protected resources independently of identifier format and test direct-access requests.
 
-Similarly, randomly generated identifiers may reduce predictability but do not replace server-side permission checks.
+## 5. Complete Attack Chain
 
-The demonstrated result in this lab was access to a hidden challenge resource. A multi-user, cross-account authorization scenario was not separately tested.
-
-## 5. Defensive Recommendations
-
-- Enforce server-side authorization for every protected resource request.
-- Do not rely exclusively on hashed or obfuscated identifiers as an access-control mechanism.
-- Use unpredictable identifiers where appropriate as an additional defensive measure.
-- Validate that the requesting user is permitted to access the referenced object.
-- Include unauthorized resource-access scenarios in application security testing.
-
-## 6. Complete Attack Chain
-
-~~~text
+```text
 Observe door URLs
         ↓
 Identify possible MD5 representation
@@ -126,28 +112,8 @@ Candidate 15 → Not Found
 Candidate 0 → Valid resource
         ↓
 Flag retrieved
-~~~
+```
 
-## 7. Key Takeaways
+## 6. Key Takeaways
 
-The most valuable lesson from Corridor was recognizing that an apparently complex identifier may originate from a simple and predictable input.
-
-What I practiced:
-
-- Recognizing common hash representations.
-- Forming hypotheses from application behavior.
-- Testing candidate identifiers.
-- Distinguishing hashing from encryption.
-- Understanding the difference between identifier predictability and authorization.
-- Adapting an initial hypothesis after a negative result.
-
-### Next Steps
-
-Practice identifier analysis in applications using less predictable identifiers, multiple user accounts, and more complex resource relationships.
-
-Future assessments should also include client-side parameter tracing and explicit positive and negative authorization controls.
-
----
-
-**Scope:** TryHackMe challenge environment only  
-**Flag disclosure:** Redacted for public publication
+Hashing an object identifier does not establish authorization. The successful discovery came from validating a hypothesis about identifier generation against application behavior; stronger hashing alone would not correct missing access controls.

@@ -34,7 +34,7 @@ Privilege Escalation
 
 The main lesson was to treat each discovery as a lead for the next step, then validate the actual behavior rather than assuming that a suspicious feature is automatically vulnerable.
 
-> **Lab scope:** This write-up describes the TryHackMe Hammer machine. Replace `<TARGET_IP>` with the IP assigned to the current instance.
+> **Lab scope:** TryHackMe Hammer challenge environment only. Flags and sensitive values are omitted or redacted where applicable.
 
 ---
 
@@ -127,7 +127,7 @@ A four-digit OTP has 10,000 possible values, from `0000` through `9999`. Its sho
 
 `X-Forwarded-For` is commonly added by a trusted reverse proxy. An application should not blindly trust arbitrary values supplied by clients. If an untrusted value is used as the identity for rate limiting, attempts may be split across multiple apparent sources.
 
-In this lab, a Python script automated OTP requests, retained the recovery session, varied the supplied header value, and inspected the response to identify the transition to the new-password form. The code is included in the appendix below.
+In this lab, a Python script automated OTP requests, retained the recovery session, varied the supplied header value, and inspected the response to identify the transition to the new-password form. The code is included in Section 5.
 
 > **Validation note:** HTTP `200 OK` alone does not mean an OTP is valid. The successful response was identified by the page changing from the recovery-code form to the new-password form. The response marker should be revalidated if the application changes.
 
@@ -136,15 +136,6 @@ After validating the recovery flow, I reset the account password, logged in, and
 ```text
 THM{XXXXXXXX}
 ```
-
-### Defensive recommendations
-
-- Use a sufficiently large, cryptographically random OTP space.
-- Apply server-side rate limiting to the account and recovery transaction, with a source identity derived from trusted infrastructure.
-- Only honor forwarded-IP headers from explicitly trusted proxies that overwrite incoming values.
-- Keep OTP expiry and reset state server-side; do not rely on a browser countdown value.
-- Make recovery codes single-use and invalidate them after successful use or a new recovery request.
-- Monitor and throttle repeated verification failures.
 
 ## 5. OTP Automation with Python
 
@@ -179,7 +170,6 @@ print_lock = threading.Lock()
 attempt_lock = threading.Lock()
 attempt_count = 0
 
-
 def validate_target():
     """Keep this lab helper restricted to a private IP address."""
     parsed = urlparse(TARGET)
@@ -191,11 +181,9 @@ def validate_target():
     if not address.is_private:
         raise ValueError("Refusing to run against a non-private target")
 
-
 def random_forwarded_ip():
     """Use a documentation-only IP range for the lab header test."""
     return f"198.51.100.{random.randint(1, 254)}"
-
 
 def initialize_recovery():
     """Start the recovery flow and retain its PHP session cookie."""
@@ -216,7 +204,6 @@ def initialize_recovery():
     print(f"[+] Recovery flow initialized: HTTP {response.status_code}")
     print("[+] PHP session acquired")
     return phpsessid
-
 
 def test_candidate(code, phpsessid):
     """Send one candidate OTP and inspect the response body."""
@@ -258,7 +245,6 @@ def test_candidate(code, phpsessid):
 
     return False
 
-
 def worker(worker_id, phpsessid, deadline):
     """Test a portion of the four-digit candidate space."""
     for code in range(worker_id, 10_000, THREADS):
@@ -271,7 +257,6 @@ def worker(worker_id, phpsessid, deadline):
         except requests.RequestException as exc:
             with print_lock:
                 print(f"[!] Request failed for candidate {code:04d}: {exc}")
-
 
 def main():
     global attempt_count
@@ -311,7 +296,6 @@ def main():
     if not stop_event.is_set():
         print("[-] No successful response marker detected.")
         print("[-] Recheck the response marker, session, and recovery timer.")
-
 
 if __name__ == "__main__":
     main()
@@ -432,41 +416,47 @@ The impact came from the combination of:
 
 A `kid` value resembling a path is not automatically vulnerable by itself. The issue was the unsafe implementation combined with exposed key material and the ability to create a token the application accepted.
 
-### Defensive recommendations
-
-- Store signing keys outside the web root and restrict filesystem permissions.
-- Rotate any signing key that has been exposed.
-- Treat `kid` as an identifier, not an arbitrary filesystem path; map it to an allowlisted key on the server.
-- Enforce an explicit algorithm allowlist server-side.
-- Validate issuer, audience, expiry, and all required claims.
-- Avoid relying exclusively on mutable JWT role claims for authorization; derive permissions from trusted server-side state where appropriate.
-- Remove sensitive files, logs, configuration, and key material from public web paths.
-
 ## 9. Vulnerabilities and Weaknesses
 
 ### Publicly Accessible Diagnostic Logs
 
-The web server exposed an error log containing internal paths and an account identifier.
+**Observed evidence:** A web-accessible error log revealed internal paths and an account identifier.
 
-**Impact:** Information disclosure that helped identify an account and continue testing the password-recovery flow.
+**Root cause:** Diagnostic logs were stored in a publicly served location.
+
+**Impact:** Information disclosure supporting further password-recovery testing.
+
+**Remediation:** Store logs outside the web root, restrict access, and avoid recording unnecessary sensitive information.
 
 ### Weak OTP Rate-Limit Enforcement
 
-The recovery flow used a four-digit OTP and relied on a client-controllable `X-Forwarded-For` value when tracking attempts.
+**Observed evidence:** The recovery flow used a four-digit OTP and its reported remaining-attempt counter was influenced by a client-controlled forwarded-IP header.
 
-**Impact:** The rate-limit control could be weakened, making automated OTP guessing practical within the recovery window in this lab.
+**Root cause:** Insufficient recovery-code entropy and rate-limit identity derived from untrusted input.
+
+**Impact:** Automated guessing within the recovery window enabled account takeover in the lab.
+
+**Remediation:** Use stronger cryptographically random codes, server-side expiry, single-use recovery state, account and transaction rate limits, trusted proxy configuration, and monitoring of repeated failures.
 
 ### JWT Signing-Key Disclosure
 
-The HS256 signing key was accessible through the web root.
+**Observed evidence:** The HS256 signing key was accessible through the web root.
 
-**Impact:** Exposure of the signing secret allowed JWT forgery when the application accepted tokens signed with that key and trusted the altered role claim.
+**Root cause:** Signing material was stored in a publicly accessible location.
+
+**Impact:** Exposure of the symmetric signing secret enabled token forgery.
+
+**Remediation:** Keep signing keys outside web-accessible directories, store them securely, rotate exposed keys, and invalidate affected tokens.
 
 ### Unsafe JWT Key Selection and Trust in Role Claims
 
-The `kid` value resembled a filesystem path, and the application accepted the forged token with an elevated role.
+**Observed evidence:** The key identifier resembled a filesystem path and a forged token with an elevated role was accepted.
 
-**Impact:** Privilege escalation from a normal user to an administrative role.
+**Root cause:** The application accepted attacker-influenced token verification and authorization data; the exact internal key-selection implementation was not inspected.
+
+**Impact:** Escalation from a normal account to an administrative role.
+
+**Remediation:** Restrict key selection to server-controlled allowlisted identifiers, enforce expected signing algorithms and claim validation, and verify authorization against trusted server-side state.
 
 ## 10. Complete Attack Chain
 
@@ -500,20 +490,4 @@ Privilege escalation succeeds
 
 ## 11. Key Takeaways
 
-The most valuable lesson from Hammer was not a single payload or tool. It was learning to turn observations into testable hypotheses and connect individual findings into an attack path.
-
-```text
-Clue
-  ↓
-What does it reveal?
-  ↓
-Which security boundary might be affected?
-  ↓
-How can I validate the hypothesis?
-  ↓
-What additional access does the result provide?
-  ↓
-Can it be chained into a larger impact?
-```
-
-Hammer was a useful exercise in moving from **individual vulnerability discovery toward attack-chain reasoning**, while also identifying a practical skill gap in HTTP automation and learning to address it with Python.
+Hammer demonstrates how information disclosure, weak recovery controls, and compromised token-signing material can combine into account takeover and administrative privilege escalation. Each transition was validated through application behavior rather than inferred solely from a suspicious input.

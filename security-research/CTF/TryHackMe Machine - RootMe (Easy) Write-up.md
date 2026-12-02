@@ -2,10 +2,7 @@
 
 **Difficulty:** Easy  
 **OS:** Linux  
-**Category:** Web / File Upload / Remote Code Execution / Linux Privilege Escalation  
-**Platform:** [TryHackMe — RootMe](https://tryhackme.com/room/rrootme)  
-**Completed:** 30 November 2026  
-**Completion time:** Approximately 50 minutes
+**Category:** Web / File Upload / Remote Code Execution / Linux Privilege Escalation
 
 ## Overview
 
@@ -17,7 +14,7 @@ After establishing a reverse shell, local enumeration revealed a misconfigured S
 
 The main attack path was:
 
-~~~text
+```text
 Network Enumeration
         ↓
 Web Directory Discovery
@@ -39,7 +36,9 @@ SUID Enumeration
 Python SUID Misconfiguration
         ↓
 Root Access
-~~~
+```
+
+> **Lab scope:** TryHackMe RootMe challenge environment only. Flags and sensitive values are omitted or redacted where applicable.
 
 ---
 
@@ -47,9 +46,9 @@ Root Access
 
 The assessment started with Nmap to identify exposed services.
 
-~~~bash
+```bash
 nmap -sC <TARGET_IP>
-~~~
+```
 
 The scan identified SSH and HTTP services.
 
@@ -61,10 +60,10 @@ I performed directory enumeration using Gobuster.
 
 The relevant directories discovered were:
 
-~~~text
+```text
 /panel/
 /uploads/
-~~~
+```
 
 The `/panel/` directory exposed a file-upload functionality, while `/uploads/` provided access to uploaded content.
 
@@ -113,9 +112,9 @@ I then accessed the uploaded resource and tested whether the server would execut
 
 A command-execution test using `whoami` returned the identity of the web server process:
 
-~~~text
+```text
 www-data
-~~~
+```
 
 This confirmed that the uploaded file was being interpreted as executable PHP rather than merely being served as static content.
 
@@ -125,7 +124,7 @@ This confirmed that the uploaded file was being interpreted as executable PHP ra
 
 The application accepted an alternative executable extension, and the server processed the uploaded file through a PHP execution handler.
 
-The exact server configuration was not inspected. Therefore, the confirmed observation is that `.phtml` execution was supported in this lab environment, not that all web servers support this extension.
+The lab server executed `.phtml` content; the underlying handler configuration was not verified.
 
 ## 5. From Webshell to Reverse Shell
 
@@ -141,9 +140,9 @@ To establish a more persistent command-execution session, I generated a PHP reve
 
 I configured the payload for the authorized lab connection, uploaded it through the previously identified file-upload weakness, and established a reverse shell.
 
-~~~text
+```text
 Initial access: www-data
-~~~
+```
 
 The reverse connection provided direct shell access to the underlying Linux environment.
 
@@ -153,15 +152,15 @@ The full third-party reverse-shell source is omitted from this write-up.
 
 After obtaining the reverse shell, I performed filesystem enumeration to locate the user flag.
 
-~~~bash
+```bash
 find / -type f -name "user.txt"
-~~~
+```
 
 The flag was located and retrieved.
 
-~~~text
+```text
 THM{<REDACTED>}
-~~~
+```
 
 At this stage, the assessment had progressed from web application access to operating-system command execution under a low-privileged account.
 
@@ -171,15 +170,15 @@ Root-level access had not yet been achieved.
 
 I continued with manual local enumeration, focusing on executables with the SUID permission enabled.
 
-~~~bash
+```bash
 find / -type f -perm -4000 2>/dev/null
-~~~
+```
 
 The enumeration identified an unusual SUID executable:
 
-~~~text
+```text
 /usr/bin/python2.7
-~~~
+```
 
 Python is a general-purpose interpreter, making elevated permissions on the interpreter particularly dangerous.
 
@@ -197,23 +196,23 @@ After consulting technical references for the identified SUID Python misconfigur
 
 The resulting identity was verified using:
 
-~~~bash
+```bash
 whoami
-~~~
+```
 
 Output:
 
-~~~text
+```text
 root
-~~~
+```
 
 The root identity confirmed that local privilege escalation had succeeded.
 
 I subsequently used a Python PTY to improve shell interaction before accessing the root flag.
 
-~~~text
+```text
 /root/root.txt
-~~~
+```
 
 The root flag was retrieved, completing the machine.
 
@@ -229,67 +228,35 @@ The SUID misconfiguration provided elevated privileges. Allocating a pseudo-term
 
 **Observed evidence:** Multiple upload manipulation attempts resulted in accepted files, including an executable alternative PHP extension.
 
-**Impact:** The application permitted dangerous content to enter its upload storage.
+**Root cause:** Upload controls did not consistently exclude executable content.
+
+**Impact:** Dangerous content could enter application storage.
+
+**Remediation:** Allowlist permitted formats, validate content independently of client headers, generate server-controlled filenames, and apply least-privilege storage permissions.
 
 ### Server-Side Execution of Uploaded Files
 
-**Observed evidence:** The uploaded `.phtml` file successfully executed commands under the `www-data` account.
+**Observed evidence:** The uploaded `.phtml` file executed commands as the web server account.
 
-**Impact:** Remote code execution and operating-system access with the privileges of the web server process.
+**Root cause:** Uploaded content was stored in a location where the web server interpreted it as executable PHP.
+
+**Impact:** Remote code execution under the web server identity.
+
+**Remediation:** Store uploads outside executable web directories, disable script execution in upload locations, restrict web-service privileges and outbound access, and monitor unexpected processes.
 
 ### SUID Python Misconfiguration
 
-**Observed evidence:** Local enumeration identified a SUID Python binary. Subsequent exploitation resulted in a shell with root identity.
+**Observed evidence:** Local enumeration identified a SUID Python binary; subsequent exploitation produced a root shell.
 
-**Impact:** Local privilege escalation from a low-privileged web server account to root.
+**Root cause:** A general-purpose interpreter was configured with unnecessary elevated operating-system privileges.
 
-## 10. Root Cause and Trust Boundaries
+**Impact:** Local privilege escalation to root.
 
-The assessment crossed three distinct security boundaries:
+**Remediation:** Remove unnecessary SUID permissions, audit privileged executables, monitor permission changes, and verify remediation.
 
-### File Upload Boundary
+## 10. Complete Attack Chain
 
-The application failed to consistently prevent dangerous executable files from being uploaded.
-
-### Application-to-Operating-System Boundary
-
-The web server interpreted uploaded content as executable PHP, allowing commands to run outside the application's intended functionality.
-
-### Operating-System Privilege Boundary
-
-An improperly privileged Python interpreter allowed a low-privileged process to obtain root access.
-
-The complete compromise was not caused by a single weakness. It resulted from the combination of application-level and operating-system misconfigurations.
-
-## 11. Defensive Recommendations
-
-### Secure File Uploads
-
-- Use a strict allowlist of permitted file formats.
-- Validate file content rather than relying on client-supplied Content-Type.
-- Generate server-controlled filenames.
-- Store uploaded content outside executable web directories.
-- Prevent script execution within upload locations.
-- Apply least-privilege filesystem permissions.
-
-### Reduce Web Server Privileges
-
-- Run web services under restricted operating-system accounts.
-- Limit filesystem access to application requirements.
-- Restrict unnecessary outbound network connections.
-- Monitor unexpected child processes and command execution.
-
-### Remove Dangerous SUID Permissions
-
-- Regularly audit SUID and SGID executables.
-- Remove unnecessary SUID permissions from interpreters.
-- Apply least-privilege principles to system binaries.
-- Monitor unauthorized permission changes.
-- Verify remediation through repeatable security tests.
-
-## 12. Complete Attack Chain
-
-~~~text
+```text
 Nmap
   ↓
 HTTP service discovery
@@ -321,49 +288,8 @@ Root shell
 PTY allocation
   ↓
 Root flag retrieved
-~~~
+```
 
-## 13. Key Takeaways
+## 11. Key Takeaways
 
-The most valuable lesson from RootMe was understanding the difference between bypassing an application's upload validation and obtaining actual server-side code execution.
-
-~~~text
-File acceptance
-      ≠
-File accessibility
-      ≠
-Server-side execution
-~~~
-
-Each stage requires separate validation.
-
-What I practiced:
-
-- Network and web application enumeration.
-- File upload attack-surface analysis.
-- Content-Type and file signature testing.
-- Alternative file extension research.
-- Remote code execution validation.
-- Reverse-shell establishment.
-- Manual Linux filesystem enumeration.
-- SUID-based privilege escalation.
-- Shell interaction and PTY allocation.
-- End-to-end attack-chain reasoning.
-
-### Next Steps
-
-The main learning gaps identified were:
-
-- Web server execution handlers.
-- PHP interpreter configuration.
-- Stateless command execution.
-- Real versus effective user IDs.
-- Interactive shell and terminal internals.
-
-My next objective is to repeat a file-upload-to-system-compromise assessment on an unfamiliar lab with a different server configuration, while improving conceptual understanding of each exploitation stage.
-
----
-
-**Tools used:** Nmap, Gobuster, Burp Suite, Netcat, RevShells, Linux CLI, Python  
-**Scope:** TryHackMe challenge environment only  
-**Flag disclosure:** Redacted for public publication
+File acceptance, accessibility, and server-side execution are distinct conditions requiring independent validation. RootMe demonstrates how an unsafe upload boundary and excessive operating-system privileges can combine into full system compromise.
